@@ -191,7 +191,6 @@ extension SetTargetView {
         RipeBottomButtonView(
             title: L10n.AddTracker.save,
             systemImage: "checkmark",
-            cornerRadius: RipeRadius.card,
             action: { store.send(.saveTapped) }
         )
     }

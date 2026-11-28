@@ -67,7 +67,6 @@ extension WebBrowserView {
         RipeBottomButtonView(
             title: L10n.AddTracker.pickElement,
             systemImage: "cursorarrow.rays",
-            cornerRadius: RipeRadius.card,
             action: { store.send(.pickElementTapped) }
         )
     }

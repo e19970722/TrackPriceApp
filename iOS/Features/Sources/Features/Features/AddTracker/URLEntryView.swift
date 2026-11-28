@@ -104,7 +104,6 @@ extension URLEntryView {
         RipeBottomButtonView(
             title: L10n.AddTracker.next,
             trailingSystemImage: "arrow.right",
-            cornerRadius: RipeRadius.card,
             action: { store.send(.loadURL) }
         )
     }

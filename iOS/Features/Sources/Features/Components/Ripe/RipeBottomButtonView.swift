@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The primary call-to-action pinned to the bottom of a screen.
 ///
-/// Wraps a large, full-width primary `RipeButton` with `RipeSpacing.s4` padding
+/// Wraps a large, full-width, capsule-shaped primary `RipeButton` with `RipeSpacing.s4` padding
 /// on every side. An opaque app-background panel with a hairline top divider
 /// sits behind it, running edge-to-edge horizontally and under the home
 /// indicator, while the button itself stays inside the safe area.
@@ -13,20 +13,17 @@ struct RipeBottomButtonView: View {
     let title: String
     var systemImage: String?
     var trailingSystemImage: String?
-    var cornerRadius: CGFloat?
     var action: () -> Void
 
     init(
         title: String,
         systemImage: String? = nil,
         trailingSystemImage: String? = nil,
-        cornerRadius: CGFloat? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
         self.trailingSystemImage = trailingSystemImage
-        self.cornerRadius = cornerRadius
         self.action = action
     }
 
@@ -52,7 +49,6 @@ extension RipeBottomButtonView {
             systemImage: systemImage,
             trailingSystemImage: trailingSystemImage,
             fullWidth: true,
-            cornerRadius: cornerRadius,
             action: action
         )
     }
