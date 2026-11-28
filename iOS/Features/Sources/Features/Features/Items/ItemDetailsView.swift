@@ -17,7 +17,7 @@ public struct ItemDetailsView: View {
     public var body: some View {
         WithPerceptionTracking {
             scrollFormView
-                .ripeBottomBar {
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     primaryButton
                 }
                 .ripeFlowScreen(
@@ -212,11 +212,8 @@ extension ItemDetailsView {
     /// Continues the add flow, or saves the changes when editing an existing item.
     private var primaryButton: some View {
         WithPerceptionTracking {
-            RipeButton(
+            RipeBottomButtonView(
                 title: primaryButtonTitle,
-                variant: .primary,
-                size: .lg,
-                fullWidth: true,
                 action: { store.send(.continueTapped) }
             )
             .disabled(store.itemName.trimmingCharacters(in: .whitespaces).isEmpty || store.isSaving)

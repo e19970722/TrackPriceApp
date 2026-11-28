@@ -33,7 +33,7 @@ struct SetTargetView: View {
                 .padding(.top, RipeSpacing.s2)
             }
             .scrollDismissesKeyboard(.interactively)
-            .ripeBottomBar {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 saveButton
             }
             .ripeFlowScreen(
@@ -188,12 +188,9 @@ extension SetTargetView {
     }
 
     private var saveButton: some View {
-        RipeButton(
+        RipeBottomButtonView(
             title: L10n.AddTracker.save,
-            variant: .primary,
-            size: .lg,
             systemImage: "checkmark",
-            fullWidth: true,
             cornerRadius: RipeRadius.card,
             action: { store.send(.saveTapped) }
         )

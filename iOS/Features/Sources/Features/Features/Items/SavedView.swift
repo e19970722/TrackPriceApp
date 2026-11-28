@@ -14,12 +14,19 @@ public struct SavedView: View {
 
     public var body: some View {
         WithPerceptionTracking {
-            confirmationLayoutView
-                .ripeBottomBar {
-                    actionButtonsView
-                }
-                .background(Color(.ripeBg).ignoresSafeArea())
-                .navigationBarBackButtonHidden(true)
+            VStack(spacing: RipeSpacing.s6) {
+                Spacer()
+                successIconView
+                confirmationTextStack
+                Spacer()
+                actionButtonsView
+            }
+            .padding(.horizontal, RipeSpacing.s5)
+            .padding(.bottom, RipeSpacing.s7)
+            .background(
+                Color(.ripeBg).ignoresSafeArea()
+            )
+            .navigationBarBackButtonHidden(true)
         }
     }
 }
@@ -27,17 +34,6 @@ public struct SavedView: View {
 // MARK: - Subviews
 
 extension SavedView {
-    private var confirmationLayoutView: some View {
-        VStack(spacing: RipeSpacing.s6) {
-            Spacer()
-            successIconView
-            confirmationTextStack
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, RipeSpacing.s5)
-    }
-
     private var successIconView: some View {
         ZStack {
             Circle()

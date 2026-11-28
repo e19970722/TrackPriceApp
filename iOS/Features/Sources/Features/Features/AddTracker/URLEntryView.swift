@@ -29,7 +29,7 @@ struct URLEntryView: View {
                 leadingTitle: L10n.Common.cancel,
                 onLeading: { store.send(.dismiss) }
             )
-            .ripeBottomBar {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 nextButton
             }
             .onAppear {
@@ -101,12 +101,9 @@ extension URLEntryView {
     }
 
     private var nextButton: some View {
-        RipeButton(
+        RipeBottomButtonView(
             title: L10n.AddTracker.next,
-            variant: .primary,
-            size: .lg,
             trailingSystemImage: "arrow.right",
-            fullWidth: true,
             cornerRadius: RipeRadius.card,
             action: { store.send(.loadURL) }
         )

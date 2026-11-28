@@ -32,7 +32,7 @@ public struct ReminderView: View {
                 .padding(.top, RipeSpacing.s5)
                 .padding(.bottom, RipeSpacing.s5)
             }
-            .ripeBottomBar {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 saveButton
             }
             .ripeFlowScreen(
@@ -249,11 +249,8 @@ extension ReminderView {
 
     private var saveButton: some View {
         WithPerceptionTracking {
-            RipeButton(
+            RipeBottomButtonView(
                 title: store.isSaving ? L10n.Expiry.saving : L10n.Expiry.saveItem,
-                variant: .primary,
-                size: .lg,
-                fullWidth: true,
                 action: { store.send(.saveItemTapped) }
             )
             .disabled(store.isSaving || isReminderInPast)

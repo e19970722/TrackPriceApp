@@ -18,8 +18,10 @@ struct WebBrowserView: View {
                 browserChromeView
                 webViewLayer
             }
-            .ripeBottomBar(isVisible: !store.isSelecting) {
-                pickElementButton
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !store.isSelecting {
+                    pickElementButton
+                }
             }
             .ripeFlowScreen(
                 title: L10n.AddTracker.navTitleBrowse,
@@ -62,12 +64,9 @@ extension WebBrowserView {
     }
 
     private var pickElementButton: some View {
-        RipeButton(
+        RipeBottomButtonView(
             title: L10n.AddTracker.pickElement,
-            variant: .primary,
-            size: .lg,
             systemImage: "cursorarrow.rays",
-            fullWidth: true,
             cornerRadius: RipeRadius.card,
             action: { store.send(.pickElementTapped) }
         )
