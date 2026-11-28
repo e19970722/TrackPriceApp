@@ -11,6 +11,7 @@
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>UILaunchScreen</key><dict/>
+    <key>NSCameraUsageDescription</key><string>TrackPriceApp uses the camera to scan best-before dates on product labels.</string>
     <key>API_BASE_URL</key><string>http://localhost:8000</string>
 </dict>
 </plist>

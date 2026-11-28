@@ -166,12 +166,21 @@ public struct AddExpiryTrackerFeature {
         case saved
     }
 
+    /// Outcome of checking whether the label scanner may open the camera.
+    public enum CameraCheckResult: Equatable, Sendable {
+        case ready
+        case unavailable
+        case permissionDenied
+    }
+
     @ObservableState
     public struct State: Equatable {
         public var mode: Mode = .add
         public var step: Step = .chooseMethod
         public var isSaving: Bool = false
         public var saveError: String?
+        /// Non-nil while the choose-method screen shows a camera error toast.
+        public var cameraErrorMessage: String?
 
         // itemDetails form fields
         public var itemName: String = ""
@@ -292,6 +301,8 @@ public struct AddExpiryTrackerFeature {
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
         case scanLabelTapped
+        case cameraCheckCompleted(CameraCheckResult)
+        case cameraErrorToastDismissed
         case enterManuallyTapped
         case dateScanned(Date, ocrString: String)
         case scanAgainTapped
@@ -318,6 +329,7 @@ public struct AddExpiryTrackerFeature {
     }
 
     @Dependency(\.apiClient) var apiClient
+    @Dependency(\.cameraClient) var cameraClient
     @Dependency(\.dismiss) var dismiss
 
     public init() {}
@@ -330,7 +342,25 @@ public struct AddExpiryTrackerFeature {
                 return .none
 
             case .scanLabelTapped:
-                state.step = .scanLabel
+                state.cameraErrorMessage = nil
+                return .run { [cameraClient] send in
+                    let result = await Self.checkCamera(using: cameraClient)
+                    await send(.cameraCheckCompleted(result))
+                }
+
+            case let .cameraCheckCompleted(result):
+                switch result {
+                case .ready:
+                    state.step = .scanLabel
+                case .unavailable:
+                    state.cameraErrorMessage = L10n.Expiry.cameraUnavailable
+                case .permissionDenied:
+                    state.cameraErrorMessage = L10n.Expiry.cameraPermissionDenied
+                }
+                return .none
+
+            case .cameraErrorToastDismissed:
+                state.cameraErrorMessage = nil
                 return .none
 
             case .enterManuallyTapped:
@@ -458,6 +488,23 @@ public struct AddExpiryTrackerFeature {
             case .delegate:
                 return .none
             }
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// Resolves whether the scanner can open: the camera must exist (it does not on
+    /// the Simulator) and access must be granted, prompting once if undetermined.
+    private static func checkCamera(using cameraClient: CameraClient) async -> CameraCheckResult {
+        guard cameraClient.isCameraAvailable() else { return .unavailable }
+        switch cameraClient.authorizationStatus() {
+        case .authorized:
+            return .ready
+        case .notDetermined:
+            let isGranted = await cameraClient.requestAccess()
+            return isGranted ? .ready : .permissionDenied
+        case .denied, .restricted:
+            return .permissionDenied
         }
     }
 }

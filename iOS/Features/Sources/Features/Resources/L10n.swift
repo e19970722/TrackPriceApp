@@ -351,6 +351,16 @@ public enum L10n {
         public static let scanning = L10n.tr("expiry.scanning", fallback: "Looking for a date\u{2026}")
         public static let flash = L10n.tr("expiry.flash", fallback: "Flash")
         public static let flashOff = L10n.tr("expiry.flashOff", fallback: "Flash off")
+
+        // ChooseMethodView camera errors
+        public static let cameraUnavailable = L10n.tr(
+            "expiry.cameraUnavailable",
+            fallback: "Cannot reach the camera service"
+        )
+        public static let cameraPermissionDenied = L10n.tr(
+            "expiry.cameraPermissionDenied",
+            fallback: "Camera access is off. Enable it in Settings to scan labels."
+        )
     }
 }
 

@@ -125,9 +125,114 @@ final class AddExpiryTrackerFeatureTests: XCTestCase {
     func testScanLabelTappedAdvancesToScanStep() async {
         let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
             AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .authorized }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .ready) {
+            $0.step = .scanLabel
+        }
+    }
+
+    func testScanLabelTappedWithoutCameraShowsUnavailableToast() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { false }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .unavailable) {
+            $0.cameraErrorMessage = L10n.Expiry.cameraUnavailable
+        }
+        XCTAssertEqual(store.state.step, .chooseMethod)
+    }
+
+    func testScanLabelTappedWithDeniedAccessShowsPermissionToast() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .denied }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.cameraErrorMessage = L10n.Expiry.cameraPermissionDenied
+        }
+    }
+
+    func testScanLabelTappedWithRestrictedAccessShowsPermissionToast() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .restricted }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.cameraErrorMessage = L10n.Expiry.cameraPermissionDenied
+        }
+    }
+
+    func testScanLabelTappedRequestsAccessAndAdvancesWhenGranted() async {
+        let didRequestAccess = LockIsolated(false)
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .notDetermined }
+            $0.cameraClient.requestAccess = {
+                didRequestAccess.setValue(true)
+                return true
+            }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .ready) {
+            $0.step = .scanLabel
+        }
+        XCTAssertTrue(didRequestAccess.value)
+    }
+
+    func testScanLabelTappedRequestsAccessAndShowsToastWhenRefused() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .notDetermined }
+            $0.cameraClient.requestAccess = { false }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.cameraErrorMessage = L10n.Expiry.cameraPermissionDenied
+        }
+        XCTAssertEqual(store.state.step, .chooseMethod)
+    }
+
+    func testScanLabelTappedClearsPreviousCameraToast() async {
+        var initial = AddExpiryTrackerFeature.State()
+        initial.cameraErrorMessage = L10n.Expiry.cameraUnavailable
+        let store = TestStore(initialState: initial) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .authorized }
         }
         await store.send(.scanLabelTapped) {
+            $0.cameraErrorMessage = nil
+        }
+        await store.receive(\.cameraCheckCompleted, .ready) {
             $0.step = .scanLabel
+        }
+    }
+
+    func testCameraErrorToastDismissedClearsMessage() async {
+        var initial = AddExpiryTrackerFeature.State()
+        initial.cameraErrorMessage = L10n.Expiry.cameraPermissionDenied
+        let store = TestStore(initialState: initial) {
+            AddExpiryTrackerFeature()
+        }
+        await store.send(.cameraErrorToastDismissed) {
+            $0.cameraErrorMessage = nil
         }
     }
 
