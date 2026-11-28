@@ -16,6 +16,19 @@ public enum RipeButtonSize {
     case lg
 }
 
+/// Press feedback for `RipeButton`.
+///
+/// A custom `ButtonStyle` (unlike `PlainButtonStyle`) does not apply SwiftUI's automatic
+/// disabled dimming, so `RipeButton` can render opaque disabled colours instead of a
+/// semi-transparent label. Pressed state uses a subtle scale rather than opacity.
+private struct RipeButtonPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 /// A pill-shaped button following the Ripe design system.
 ///
 /// By default the button uses a `Capsule` (full-pill) background. Pass a non-nil `cornerRadius`
@@ -30,6 +43,9 @@ public struct RipeButton: View {
     var fullWidth: Bool
     var cornerRadius: CGFloat?
     var action: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(
         title: String,
@@ -50,8 +66,6 @@ public struct RipeButton: View {
         self.cornerRadius = cornerRadius
         self.action = action
     }
-
-    @Environment(\.colorScheme) private var colorScheme
 
     // MARK: - Body
 
@@ -126,8 +140,8 @@ extension RipeButton {
         }
     }
 
-    private var ripeButtonStyle: some PrimitiveButtonStyle {
-        PlainButtonStyle()
+    private var ripeButtonStyle: some ButtonStyle {
+        RipeButtonPressStyle()
     }
 }
 
@@ -167,6 +181,7 @@ extension RipeButton {
     }
 
     private var backgroundColor: Color {
+        guard isEnabled else { return disabledBackgroundColor }
         switch variant {
         case .primary:   Color(.ripeAccent)
         case .secondary: Color(.ripeSurface2)
@@ -177,6 +192,7 @@ extension RipeButton {
     }
 
     private var foregroundColor: Color {
+        guard isEnabled else { return Color(.ripeInk3) }
         switch variant {
         case .primary:   Color(.ripeAccentInk)
         case .secondary: Color(.ripeInk)
@@ -186,8 +202,16 @@ extension RipeButton {
         }
     }
 
+    /// Opaque disabled fill, so content behind the button never shows through.
+    private var disabledBackgroundColor: Color {
+        switch variant {
+        case .primary, .secondary, .danger: Color(.ripeSurface2)
+        case .ghost, .outline:              .clear
+        }
+    }
+
     private var backgroundShadow: RipeShadow {
-        guard variant == .primary, colorScheme == .light else {
+        guard isEnabled, variant == .primary, colorScheme == .light else {
             return RipeShadow(color: .clear, radius: 0, x: 0, y: 0)
         }
         return .soft
@@ -212,6 +236,10 @@ extension RipeButton {
             fullWidth: true,
             action: {}
         )
+        RipeButton(title: "Disabled", action: {})
+            .disabled(true)
+        RipeButton(title: "Secondary Disabled", variant: .secondary, action: {})
+            .disabled(true)
     }
     .padding(RipeSpacing.s5)
     .background(Color(.ripeBg))
@@ -223,6 +251,10 @@ extension RipeButton {
         RipeButton(title: "Secondary", variant: .secondary, action: {})
         RipeButton(title: "Ghost", variant: .ghost, action: {})
         RipeButton(title: "Outline", variant: .outline, action: {})
+        RipeButton(title: "Disabled", action: {})
+            .disabled(true)
+        RipeButton(title: "Secondary Disabled", variant: .secondary, action: {})
+            .disabled(true)
     }
     .padding(RipeSpacing.s5)
     .background(Color(.ripeBg))
