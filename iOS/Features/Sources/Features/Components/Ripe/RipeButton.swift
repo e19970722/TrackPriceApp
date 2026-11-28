@@ -181,7 +181,10 @@ extension RipeButton {
     }
 
     private var backgroundColor: Color {
-        guard isEnabled else { return disabledBackgroundColor }
+        isEnabled ? enabledBackgroundColor : disabledBackgroundColor
+    }
+
+    private var enabledBackgroundColor: Color {
         switch variant {
         case .primary:   Color(.ripeAccent)
         case .secondary: Color(.ripeSurface2)
@@ -192,7 +195,10 @@ extension RipeButton {
     }
 
     private var foregroundColor: Color {
-        guard isEnabled else { return Color(.ripeInk3) }
+        isEnabled ? enabledForegroundColor : Color(.ripeInk3)
+    }
+
+    private var enabledForegroundColor: Color {
         switch variant {
         case .primary:   Color(.ripeAccentInk)
         case .secondary: Color(.ripeInk)
