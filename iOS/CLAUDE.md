@@ -175,3 +175,20 @@ If you believe a rule is genuinely wrong for the whole project, say so in the PR
 
 Before handing work back, run `swiftlint lint --config iOS/.swiftlint.yml` (or build in Xcode) and make sure the files you touched add **zero** new warnings.
 
+## Compiler & Concurrency Warnings: Same Rule
+
+Compiler warnings count too, especially Swift 6 concurrency warnings ("…is an error in the Swift 6 language mode"). Fix the isolation design; never silence the checker.
+
+**Forbidden escape hatches** (reviewer must reject): `nonisolated(unsafe)`, `@preconcurrency import`, `@unchecked Sendable`, `MainActor.assumeIsolated`, wrapping calls in `Task { @MainActor in … }` or `DispatchQueue.main.async` just to quiet a warning, or sprinkling `await` on main-actor UIKit calls from a nonisolated function.
+
+**Do this instead:**
+- Code that touches UIKit, `UIApplication`, windows/scenes, `ASAuthorizationController`, or SDK delegates annotated `@MainActor` (e.g. `ASAuthorizationControllerDelegate`, `GIDSignIn`) belongs on the main actor: mark the helper type `@MainActor`, and mark delegate classes `@MainActor` explicitly. Non-`@Sendable` closures such as the body of `withCheckedThrowingContinuation` then inherit that isolation.
+- Values returned across an actor boundary (e.g. from a `@MainActor` helper into `Effect.run`) must be `Sendable`. Prefer value types and declare the conformance.
+- Calling a `@MainActor` async helper from `Effect.run` with `try await` is the correct hop; no extra wrappers needed.
+
+| Warning | Wrong | Right |
+|---|---|---|
+| "Call to main actor-isolated initializer … in a synchronous nonisolated context" | `MainActor.assumeIsolated { Delegate(…) }` | `@MainActor enum AppleSignInHelper` + `@MainActor final class AppleSignInDelegate` |
+| "Expression is 'async' but is not marked with 'await'" on `UIApplication.shared…` | `await UIApplication.shared.connectedScenes` scattered in a nonisolated func | `@MainActor enum GoogleSignInHelper`, then the UIKit calls are plain synchronous calls |
+| "Left side of nil coalescing operator '??' has non-optional type" | keep `?? ""` "just in case" | Delete the `??`. If the model type changed, the call site follows the type |
+

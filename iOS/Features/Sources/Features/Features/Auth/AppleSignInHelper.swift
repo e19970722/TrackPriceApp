@@ -1,12 +1,16 @@
 import AuthenticationServices
 import Foundation
 
-struct AppleSignInResult {
+struct AppleSignInResult: Sendable {
     let identityToken: String
     /// Formatted full name; non-nil only on the user's first sign-in with Apple.
     let fullName: String?
 }
 
+/// `ASAuthorizationController` is UI and its delegate protocol is main-actor isolated,
+/// so the whole flow runs on the main actor. The continuation body closure is
+/// non-Sendable and therefore inherits this isolation.
+@MainActor
 enum AppleSignInHelper {
     static func requestToken() async throws -> AppleSignInResult {
         try await withCheckedThrowingContinuation { continuation in
@@ -24,6 +28,7 @@ enum AppleSignInHelper {
     }
 }
 
+@MainActor
 private final class AppleSignInDelegate: NSObject, ASAuthorizationControllerDelegate {
     let continuation: CheckedContinuation<AppleSignInResult, Error>
 
@@ -35,15 +40,15 @@ private final class AppleSignInDelegate: NSObject, ASAuthorizationControllerDele
         controller _: ASAuthorizationController,
         didCompleteWithAuthorization authorization: ASAuthorization
     ) {
-        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let tokenData = cred.identityToken,
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let tokenData = credential.identityToken,
               let token = String(data: tokenData, encoding: .utf8) else {
             continuation.resume(throwing: AuthError.missingToken)
             return
         }
         continuation.resume(returning: AppleSignInResult(
             identityToken: token,
-            fullName: cred.fullName.flatMap(Self.formattedName)
+            fullName: credential.fullName.flatMap(Self.formattedName)
         ))
     }
 
