@@ -32,8 +32,8 @@ public struct ReminderView: View {
                 .padding(.top, RipeSpacing.s5)
                 .padding(.bottom, RipeSpacing.s5)
             }
-            .safeAreaInset(edge: .bottom) {
-                bottomButton
+            .ripeBottomBar {
+                saveButton
             }
             .ripeFlowScreen(
                 title: L10n.Expiry.reminderNavTitle,
@@ -47,12 +47,6 @@ public struct ReminderView: View {
 // MARK: - Subviews
 
 extension ReminderView {
-    private var bottomButton: some View {
-        saveButton
-            .padding(.horizontal, RipeSpacing.s5)
-            .padding(.bottom, RipeSpacing.s7)
-    }
-
     // MARK: Item summary card
 
     private var itemSummaryCard: some View {

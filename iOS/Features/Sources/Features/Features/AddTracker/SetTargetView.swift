@@ -33,8 +33,8 @@ struct SetTargetView: View {
                 .padding(.top, RipeSpacing.s2)
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom) {
-                bottomButton
+            .ripeBottomBar {
+                saveButton
             }
             .ripeFlowScreen(
                 title: L10n.AddTracker.navTitleSetTarget,
@@ -187,7 +187,7 @@ extension SetTargetView {
             .foregroundStyle(Color(.ripeDanger))
     }
 
-    private var bottomButton: some View {
+    private var saveButton: some View {
         RipeButton(
             title: L10n.AddTracker.save,
             variant: .primary,
@@ -197,8 +197,6 @@ extension SetTargetView {
             cornerRadius: RipeRadius.card,
             action: { store.send(.saveTapped) }
         )
-        .padding(.horizontal, RipeSpacing.s5)
-        .padding(.bottom, RipeSpacing.s7)
     }
 
     private var alreadyMetDialogView: some View {

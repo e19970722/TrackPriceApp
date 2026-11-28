@@ -17,8 +17,8 @@ public struct ItemDetailsView: View {
     public var body: some View {
         WithPerceptionTracking {
             scrollFormView
-                .safeAreaInset(edge: .bottom) {
-                    bottomButton
+                .ripeBottomBar {
+                    primaryButton
                 }
                 .ripeFlowScreen(
                     title: store.isEditing ? L10n.Expiry.navTitleEdit : L10n.Expiry.navTitleItemDetails,
@@ -208,12 +208,6 @@ extension ItemDetailsView {
     }
 
     // MARK: Bottom button
-
-    private var bottomButton: some View {
-        primaryButton
-            .padding(.horizontal, RipeSpacing.s5)
-            .padding(.bottom, RipeSpacing.s7)
-    }
 
     /// Continues the add flow, or saves the changes when editing an existing item.
     private var primaryButton: some View {

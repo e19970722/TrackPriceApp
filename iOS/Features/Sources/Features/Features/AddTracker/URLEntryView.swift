@@ -29,8 +29,8 @@ struct URLEntryView: View {
                 leadingTitle: L10n.Common.cancel,
                 onLeading: { store.send(.dismiss) }
             )
-            .safeAreaInset(edge: .bottom) {
-                bottomButton
+            .ripeBottomBar {
+                nextButton
             }
             .onAppear {
                 isURLFieldFocused = true
@@ -100,7 +100,7 @@ extension URLEntryView {
         .buttonStyle(.plain)
     }
 
-    private var bottomButton: some View {
+    private var nextButton: some View {
         RipeButton(
             title: L10n.AddTracker.next,
             variant: .primary,
@@ -110,8 +110,6 @@ extension URLEntryView {
             cornerRadius: RipeRadius.card,
             action: { store.send(.loadURL) }
         )
-        .padding(.horizontal, RipeSpacing.s5)
-        .padding(.bottom, RipeSpacing.s7)
     }
 }
 

@@ -33,14 +33,19 @@ public struct ChooseMethodView: View {
 
 extension ChooseMethodView {
     private var methodSelectionContent: some View {
+        heroLayoutView
+            .ripeBottomBar {
+                ctaStackView
+            }
+    }
+
+    private var heroLayoutView: some View {
         VStack(spacing: RipeSpacing.s6) {
             Spacer()
             heroCardView
             Spacer()
-            ctaStackView
         }
         .padding(.horizontal, RipeSpacing.s5)
-        .padding(.bottom, RipeSpacing.s7)
     }
 
     private var heroCardView: some View {
