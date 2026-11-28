@@ -16,7 +16,7 @@ public struct ChooseMethodView: View {
                 Color(.ripeBg).ignoresSafeArea()
                 methodSelectionContent
             }
-            .overlay(alignment: .bottom) { cameraErrorToast }
+            .alert($store.scope(state: \.alert, action: \.alert))
             .navigationTitle(L10n.Expiry.newItemNavTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -110,27 +110,6 @@ extension ChooseMethodView {
         )
     }
 
-    private var cameraErrorToast: some View {
-        WithPerceptionTracking {
-            ZStack(alignment: .bottom) {
-                if let message = store.cameraErrorMessage {
-                    RipeToast(
-                        message: message,
-                        systemImage: "video.slash",
-                        onDismiss: { store.send(.cameraErrorToastDismissed) }
-                    )
-                    .padding(.horizontal, RipeSpacing.s5)
-                    .padding(.bottom, RipeSpacing.s4)
-                    .transition(.move(edge: .bottom).combined(with: .opacity).combined(with: .scale(
-                        scale: 0.9,
-                        anchor: .bottom
-                    )))
-                }
-            }
-            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: store.cameraErrorMessage)
-        }
-    }
-
     private var cancelButton: some View {
         Button(L10n.Common.cancel) {
             store.send(.dismiss)
@@ -150,7 +129,7 @@ extension ChooseMethodView {
 
 #Preview("Camera unavailable") {
     var state = AddExpiryTrackerFeature.State()
-    state.cameraErrorMessage = L10n.Expiry.cameraUnavailable
+    state.alert = .cameraUnavailableAlert()
     return NavigationStack {
         ChooseMethodView(store: Store(initialState: state) { AddExpiryTrackerFeature() })
     }
