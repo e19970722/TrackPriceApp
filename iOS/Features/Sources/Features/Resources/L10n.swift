@@ -355,11 +355,11 @@ public enum L10n {
         // ChooseMethodView camera errors
         public static let cameraUnavailable = L10n.tr(
             "expiry.cameraUnavailable",
-            fallback: "Cannot reach the camera service"
+            fallback: "Camera isn't available on this device."
         )
         public static let cameraPermissionDenied = L10n.tr(
             "expiry.cameraPermissionDenied",
-            fallback: "Camera access is off. Enable it in Settings to scan labels."
+            fallback: "Camera access is off. Turn it on in Settings to scan labels."
         )
     }
 }
