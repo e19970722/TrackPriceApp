@@ -221,7 +221,7 @@ extension ItemDetailView {
                 statCard(
                     icon: "refrigerator",
                     title: L10n.Expiry.statLocation,
-                    value: store.item.locationLabel ?? ""
+                    value: store.item.locationLabel
                 )
             }
         }

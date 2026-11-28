@@ -152,3 +152,43 @@ Layout constants that are genuinely shared / semantic (e.g. design tokens from `
 - **SwiftFormat**: indent 4 spaces, max width 120, wrap arguments `before-first`.
 - **SwiftLint** (`.swiftlint.yml`): see inline comments in the file for TCA-specific threshold rationale.
 - `Features/.build/` is excluded from linting — never lint third-party SPM checkouts.
+
+## Lint Warnings: Fix the Code, Not the Linter
+
+A SwiftLint warning is a signal that the code shape is wrong. Change the code so the rule is satisfied; never silence the rule.
+
+**Forbidden workarounds** (a reviewer must reject these):
+- `// swiftlint:disable`, `disable:next`, `disable:this` comments
+- Adding a rule to `disabled_rules` / `excluded`, or loosening a threshold, to get one file green
+- Restructuring code only to dodge a rule's detection (e.g. nesting a tuple in a tuple to stay "≤ 2 members", `static` to bypass the extension error, see above)
+
+If you believe a rule is genuinely wrong for the whole project, say so in the PR description and propose the `.swiftlint.yml` change as its own reviewed decision. Do not slip it into a feature PR.
+
+**Write it right the first time.** The rules agents trip on most:
+
+| Rule | Wrong | Right |
+|---|---|---|
+| `large_tuple` (> 2 members) | `[(CGPoint, CGPoint, CGPoint)]` | A small named `private struct` with labelled properties (e.g. `CornerArc { start, tangent, end }`) |
+| `comma` | `("MM/dd/yy",    "pattern")` aligned with extra spaces | `("MM/dd/yy", "pattern")`. No space before a comma, exactly one after; no column alignment |
+| `statement_position` | `do { … }` newline `catch { … }`, or `}` newline `else` | `} catch {` / `} else {` on the same line as the closing brace |
+| `identifier_name` spirit | `let r: CGFloat = 6`, `via`, `thick` | Descriptive names: `cornerRadius`, `tangent`, `lineWidth` |
+
+Before handing work back, run `swiftlint lint --config iOS/.swiftlint.yml` (or build in Xcode) and make sure the files you touched add **zero** new warnings.
+
+## Compiler & Concurrency Warnings: Same Rule
+
+Compiler warnings count too, especially Swift 6 concurrency warnings ("…is an error in the Swift 6 language mode"). Fix the isolation design; never silence the checker.
+
+**Forbidden escape hatches** (reviewer must reject): `nonisolated(unsafe)`, `@preconcurrency import`, `@unchecked Sendable`, `MainActor.assumeIsolated`, wrapping calls in `Task { @MainActor in … }` or `DispatchQueue.main.async` just to quiet a warning, or sprinkling `await` on main-actor UIKit calls from a nonisolated function.
+
+**Do this instead:**
+- Code that touches UIKit, `UIApplication`, windows/scenes, `ASAuthorizationController`, or SDK delegates annotated `@MainActor` (e.g. `ASAuthorizationControllerDelegate`, `GIDSignIn`) belongs on the main actor: mark the helper type `@MainActor`, and mark delegate classes `@MainActor` explicitly. Non-`@Sendable` closures such as the body of `withCheckedThrowingContinuation` then inherit that isolation.
+- Values returned across an actor boundary (e.g. from a `@MainActor` helper into `Effect.run`) must be `Sendable`. Prefer value types and declare the conformance.
+- Calling a `@MainActor` async helper from `Effect.run` with `try await` is the correct hop; no extra wrappers needed.
+
+| Warning | Wrong | Right |
+|---|---|---|
+| "Call to main actor-isolated initializer … in a synchronous nonisolated context" | `MainActor.assumeIsolated { Delegate(…) }` | `@MainActor enum AppleSignInHelper` + `@MainActor final class AppleSignInDelegate` |
+| "Expression is 'async' but is not marked with 'await'" on `UIApplication.shared…` | `await UIApplication.shared.connectedScenes` scattered in a nonisolated func | `@MainActor enum GoogleSignInHelper`, then the UIKit calls are plain synchronous calls |
+| "Left side of nil coalescing operator '??' has non-optional type" | keep `?? ""` "just in case" | Delete the `??`. If the model type changed, the call site follows the type |
+
