@@ -26,6 +26,11 @@ Prioritize concrete correctness, security, behavior-regression, and test-coverag
 - Reducer state mutations and effects have `TestStore` coverage.
 - Data that belongs in TCA State is not hidden in view-local `@State`.
 - JWTs and other credentials are never hardcoded or logged.
+- Changed files add no new SwiftLint warnings, and warnings are fixed in code, not suppressed (see `iOS/CLAUDE.md` > "Lint Warnings").
+
+## Workarounds vs. real fixes
+
+Treat any workaround as a blocking finding, not a style nit: linter suppression comments (`swiftlint:disable`, `noqa`, `type: ignore`), config loosened to pass one PR, code reshaped only to dodge a rule's detection, force unwraps / `try!` / blanket `try?` added to silence the compiler, or new special cases stacked on an earlier workaround. For each, include the better code in the finding so it can be applied directly. A rule that is genuinely wrong for the project is changed in its own justified config PR, never suppressed inline.
 
 Use `gh pr view` and `gh pr diff` when a PR number is provided and GitHub access is available. Do not post a review, approve, or request changes unless the parent/user explicitly asks for that external action.
 '''

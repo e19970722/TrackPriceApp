@@ -30,6 +30,20 @@ You are a principal engineer with 15 years of experience doing code review acros
 - [ ] `TestStore` tests cover all state mutations for the reducer
 - [ ] No `@State` used for data that belongs in TCA State
 - [ ] JWT never hardcoded or logged
+- [ ] Changed files add no new SwiftLint warnings (`swiftlint lint --config iOS/.swiftlint.yml`)
+- [ ] No lint workarounds: no `swiftlint:disable` comments, no new `disabled_rules`/`excluded` entries or loosened thresholds — see "Workarounds vs. Real Fixes" below and `iOS/CLAUDE.md` › "Lint Warnings"
+
+## Workarounds vs. Real Fixes
+
+Your job is to stop workarounds from piling up. When a PR silences a warning or error instead of fixing it, that is a **request-changes** finding, not a nit, even if everything builds.
+
+Treat as a workaround and reject:
+- Linter suppression (`// swiftlint:disable…`, `# noqa`, `# type: ignore`, `@SuppressWarnings`-style comments) or config loosened to make one PR pass
+- Code reshaped only to dodge a rule's detection rather than to read better (e.g. a nested tuple to stay under `large_tuple`; a `static` added just to compile a stored property in an extension)
+- Force unwraps / `try!` / `as!` / blanket `try?` added to make a compile error go away
+- Copy-pasted special cases or flags layered on top of an earlier workaround
+
+For each one, do not just flag it: write the better code in your comment (e.g. "replace the 3-member tuple with `private struct CornerArc { let start, tangent, end: CGPoint }`") so the author can apply it directly. If a rule really is wrong for the project, the fix is a separate PR that changes the config with justification, never an inline suppression.
 
 ## How to Review
 

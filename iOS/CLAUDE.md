@@ -152,3 +152,26 @@ Layout constants that are genuinely shared / semantic (e.g. design tokens from `
 - **SwiftFormat**: indent 4 spaces, max width 120, wrap arguments `before-first`.
 - **SwiftLint** (`.swiftlint.yml`): see inline comments in the file for TCA-specific threshold rationale.
 - `Features/.build/` is excluded from linting — never lint third-party SPM checkouts.
+
+## Lint Warnings: Fix the Code, Not the Linter
+
+A SwiftLint warning is a signal that the code shape is wrong. Change the code so the rule is satisfied; never silence the rule.
+
+**Forbidden workarounds** (a reviewer must reject these):
+- `// swiftlint:disable`, `disable:next`, `disable:this` comments
+- Adding a rule to `disabled_rules` / `excluded`, or loosening a threshold, to get one file green
+- Restructuring code only to dodge a rule's detection (e.g. nesting a tuple in a tuple to stay "≤ 2 members", `static` to bypass the extension error, see above)
+
+If you believe a rule is genuinely wrong for the whole project, say so in the PR description and propose the `.swiftlint.yml` change as its own reviewed decision. Do not slip it into a feature PR.
+
+**Write it right the first time.** The rules agents trip on most:
+
+| Rule | Wrong | Right |
+|---|---|---|
+| `large_tuple` (> 2 members) | `[(CGPoint, CGPoint, CGPoint)]` | A small named `private struct` with labelled properties (e.g. `CornerArc { start, tangent, end }`) |
+| `comma` | `("MM/dd/yy",    "pattern")` aligned with extra spaces | `("MM/dd/yy", "pattern")`. No space before a comma, exactly one after; no column alignment |
+| `statement_position` | `do { … }` newline `catch { … }`, or `}` newline `else` | `} catch {` / `} else {` on the same line as the closing brace |
+| `identifier_name` spirit | `let r: CGFloat = 6`, `via`, `thick` | Descriptive names: `cornerRadius`, `tangent`, `lineWidth` |
+
+Before handing work back, run `swiftlint lint --config iOS/.swiftlint.yml` (or build in Xcode) and make sure the files you touched add **zero** new warnings.
+

@@ -231,35 +231,48 @@ private struct ReticleCorner: View {
     var body: some View {
         Canvas { context, size in
             let length: CGFloat = 24
-            let thick: CGFloat = 3
-            let r: CGFloat = 6
-            let corners: [(CGPoint, CGPoint, CGPoint)] = [
-                (CGPoint(x: 0, y: length), CGPoint(x: 0, y: r), CGPoint(x: length, y: 0)),
-                (
-                    CGPoint(x: size.width - length, y: 0),
-                    CGPoint(x: size.width - r, y: 0),
-                    CGPoint(x: size.width, y: length)
+            let lineWidth: CGFloat = 3
+            let cornerRadius: CGFloat = 6
+            let arcs: [CornerArc] = [
+                CornerArc(
+                    start: CGPoint(x: 0, y: length),
+                    tangent: CGPoint(x: 0, y: cornerRadius),
+                    end: CGPoint(x: length, y: 0)
                 ),
-                (
-                    CGPoint(x: size.width, y: size.height - length),
-                    CGPoint(x: size.width, y: size.height - r),
-                    CGPoint(x: size.width - length, y: size.height)
+                CornerArc(
+                    start: CGPoint(x: size.width - length, y: 0),
+                    tangent: CGPoint(x: size.width - cornerRadius, y: 0),
+                    end: CGPoint(x: size.width, y: length)
                 ),
-                (
-                    CGPoint(x: length, y: size.height),
-                    CGPoint(x: r, y: size.height),
-                    CGPoint(x: 0, y: size.height - length)
+                CornerArc(
+                    start: CGPoint(x: size.width, y: size.height - length),
+                    tangent: CGPoint(x: size.width, y: size.height - cornerRadius),
+                    end: CGPoint(x: size.width - length, y: size.height)
+                ),
+                CornerArc(
+                    start: CGPoint(x: length, y: size.height),
+                    tangent: CGPoint(x: cornerRadius, y: size.height),
+                    end: CGPoint(x: 0, y: size.height - length)
                 ),
             ]
-            for (start, via, end) in corners {
+            for arc in arcs {
                 var path = Path()
-                path.move(to: start)
-                path.addArc(tangent1End: via, tangent2End: end, radius: r)
-                path.addLine(to: end)
-                context.stroke(path, with: .color(.white), lineWidth: thick)
+                path.move(to: arc.start)
+                path.addArc(tangent1End: arc.tangent, tangent2End: arc.end, radius: cornerRadius)
+                path.addLine(to: arc.end)
+                context.stroke(path, with: .color(.white), lineWidth: lineWidth)
             }
         }
     }
+}
+
+// MARK: - CornerArc
+
+/// One rounded reticle corner: a line from `start` that bends around `tangent` toward `end`.
+private struct CornerArc {
+    let start: CGPoint
+    let tangent: CGPoint
+    let end: CGPoint
 }
 
 // MARK: - CameraPreviewRepresentable
@@ -404,11 +417,11 @@ enum DatePatternParser {
     private static func parseDate(from string: String) -> Date? {
         let formatters: [(String, String)] = [
             ("dd MMM yyyy", "\\d{1,2}\\s[A-Z]{3}\\s\\d{4}"),
-            ("MM/dd/yyyy",  "\\d{1,2}/\\d{1,2}/\\d{4}"),
-            ("yyyy-MM-dd",  "\\d{4}-\\d{2}-\\d{2}"),
-            ("dd/MM/yyyy",  "\\d{1,2}/\\d{1,2}/\\d{4}"),
+            ("MM/dd/yyyy", "\\d{1,2}/\\d{1,2}/\\d{4}"),
+            ("yyyy-MM-dd", "\\d{4}-\\d{2}-\\d{2}"),
+            ("dd/MM/yyyy", "\\d{1,2}/\\d{1,2}/\\d{4}"),
             ("MMM dd yyyy", "[A-Z]{3}\\s\\d{1,2}\\s\\d{4}"),
-            ("MM/dd/yy",    "\\d{1,2}/\\d{1,2}/\\d{2}"),
+            ("MM/dd/yy", "\\d{1,2}/\\d{1,2}/\\d{2}"),
         ]
 
         for (format, pattern) in formatters {

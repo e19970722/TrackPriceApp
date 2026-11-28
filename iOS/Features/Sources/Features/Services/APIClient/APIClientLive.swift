@@ -91,8 +91,11 @@ private func apiRequest<T: Decodable>(
 
     switch http.statusCode {
     case 200 ... 299:
-        do { return try JSONDecoder.api.decode(T.self, from: data) }
-        catch { throw APIError.decodingError(error) }
+        do {
+            return try JSONDecoder.api.decode(T.self, from: data)
+        } catch {
+            throw APIError.decodingError(error)
+        }
     case 401: throw APIError.unauthorized
     case 404: throw APIError.notFound
     default: throw APIError.serverError(http.statusCode)
@@ -111,8 +114,11 @@ private func apiRequestVoid(_ method: String, path: String, body: (any Encodable
     #endif
 
     let (data, response): (Data, URLResponse)
-    do { (data, response) = try await URLSession.shared.data(for: request) }
-    catch { throw APIError.networkError(error) }
+    do {
+        (data, response) = try await URLSession.shared.data(for: request)
+    } catch {
+        throw APIError.networkError(error)
+    }
     guard let http = response as? HTTPURLResponse else { return }
 
     #if DEBUG
