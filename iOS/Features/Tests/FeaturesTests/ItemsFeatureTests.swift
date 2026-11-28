@@ -125,10 +125,114 @@ final class AddExpiryTrackerFeatureTests: XCTestCase {
     func testScanLabelTappedAdvancesToScanStep() async {
         let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
             AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .authorized }
         }
-        await store.send(.scanLabelTapped) {
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .ready) {
             $0.step = .scanLabel
         }
+    }
+
+    func testScanLabelTappedWithoutCameraShowsUnavailableAlert() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { false }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .unavailable) {
+            $0.alert = .cameraUnavailableAlert()
+        }
+        XCTAssertEqual(store.state.step, .chooseMethod)
+    }
+
+    func testScanLabelTappedWithDeniedAccessShowsPermissionAlert() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .denied }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.alert = .cameraPermissionAlert()
+        }
+    }
+
+    func testScanLabelTappedWithRestrictedAccessShowsPermissionAlert() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .restricted }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.alert = .cameraPermissionAlert()
+        }
+    }
+
+    func testScanLabelTappedRequestsAccessAndAdvancesWhenGranted() async {
+        let didRequestAccess = LockIsolated(false)
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .notDetermined }
+            $0.cameraClient.requestAccess = {
+                didRequestAccess.setValue(true)
+                return true
+            }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .ready) {
+            $0.step = .scanLabel
+        }
+        XCTAssertTrue(didRequestAccess.value)
+    }
+
+    func testScanLabelTappedRequestsAccessAndShowsAlertWhenRefused() async {
+        let store = TestStore(initialState: AddExpiryTrackerFeature.State()) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.isCameraAvailable = { true }
+            $0.cameraClient.authorizationStatus = { .notDetermined }
+            $0.cameraClient.requestAccess = { false }
+        }
+        await store.send(.scanLabelTapped)
+        await store.receive(\.cameraCheckCompleted, .permissionDenied) {
+            $0.alert = .cameraPermissionAlert()
+        }
+        XCTAssertEqual(store.state.step, .chooseMethod)
+    }
+
+    func testCameraAlertDismissClearsAlert() async {
+        var initial = AddExpiryTrackerFeature.State()
+        initial.alert = .cameraPermissionAlert()
+        let store = TestStore(initialState: initial) {
+            AddExpiryTrackerFeature()
+        }
+        await store.send(.alert(.dismiss)) {
+            $0.alert = nil
+        }
+    }
+
+    func testOpenSettingsTappedClearsAlertAndOpensSettings() async {
+        let didOpenSettings = LockIsolated(false)
+        var initial = AddExpiryTrackerFeature.State()
+        initial.alert = .cameraPermissionAlert()
+        let store = TestStore(initialState: initial) {
+            AddExpiryTrackerFeature()
+        } withDependencies: {
+            $0.cameraClient.openSettings = { didOpenSettings.setValue(true) }
+        }
+        await store.send(.alert(.presented(.openSettingsTapped))) {
+            $0.alert = nil
+        }
+        await store.finish()
+        XCTAssertTrue(didOpenSettings.value)
     }
 
     func testEnterManuallyTappedAdvancesToItemDetails() async {

@@ -166,12 +166,21 @@ public struct AddExpiryTrackerFeature {
         case saved
     }
 
+    /// Outcome of checking whether the label scanner may open the camera.
+    public enum CameraCheckResult: Equatable, Sendable {
+        case ready
+        case unavailable
+        case permissionDenied
+    }
+
     @ObservableState
     public struct State: Equatable {
         public var mode: Mode = .add
         public var step: Step = .chooseMethod
         public var isSaving: Bool = false
         public var saveError: String?
+        /// Non-nil while the choose-method screen shows a camera error alert.
+        @Presents public var alert: AlertState<Action.Alert>?
 
         // itemDetails form fields
         public var itemName: String = ""
@@ -292,6 +301,8 @@ public struct AddExpiryTrackerFeature {
     public enum Action: BindableAction {
         case binding(BindingAction<State>)
         case scanLabelTapped
+        case cameraCheckCompleted(CameraCheckResult)
+        case alert(PresentationAction<Alert>)
         case enterManuallyTapped
         case dateScanned(Date, ocrString: String)
         case scanAgainTapped
@@ -311,6 +322,11 @@ public struct AddExpiryTrackerFeature {
         case addAnotherTapped
         case dismiss
         case delegate(Delegate)
+
+        /// Buttons of the camera error alert that need handling beyond dismissal.
+        public enum Alert: Equatable {
+            case openSettingsTapped
+        }
     }
 
     public enum Delegate: Equatable {
@@ -318,6 +334,7 @@ public struct AddExpiryTrackerFeature {
     }
 
     @Dependency(\.apiClient) var apiClient
+    @Dependency(\.cameraClient) var cameraClient
     @Dependency(\.dismiss) var dismiss
 
     public init() {}
@@ -330,7 +347,28 @@ public struct AddExpiryTrackerFeature {
                 return .none
 
             case .scanLabelTapped:
-                state.step = .scanLabel
+                return .run { [cameraClient] send in
+                    let result = await Self.checkCamera(using: cameraClient)
+                    await send(.cameraCheckCompleted(result))
+                }
+
+            case let .cameraCheckCompleted(result):
+                switch result {
+                case .ready:
+                    state.step = .scanLabel
+                case .unavailable:
+                    state.alert = .cameraUnavailableAlert()
+                case .permissionDenied:
+                    state.alert = .cameraPermissionAlert()
+                }
+                return .none
+
+            case .alert(.presented(.openSettingsTapped)):
+                return .run { [cameraClient] _ in
+                    await cameraClient.openSettings()
+                }
+
+            case .alert:
                 return .none
 
             case .enterManuallyTapped:
@@ -459,6 +497,24 @@ public struct AddExpiryTrackerFeature {
                 return .none
             }
         }
+        .ifLet(\.$alert, action: \.alert)
+    }
+
+    // MARK: - Helpers
+
+    /// Resolves whether the scanner can open: the camera must exist (it does not on
+    /// the Simulator) and access must be granted, prompting once if undetermined.
+    private static func checkCamera(using cameraClient: CameraClient) async -> CameraCheckResult {
+        guard cameraClient.isCameraAvailable() else { return .unavailable }
+        switch cameraClient.authorizationStatus() {
+        case .authorized:
+            return .ready
+        case .notDetermined:
+            let isGranted = await cameraClient.requestAccess()
+            return isGranted ? .ready : .permissionDenied
+        case .denied, .restricted:
+            return .permissionDenied
+        }
     }
 }
 
@@ -572,6 +628,39 @@ public struct ItemsFeature {
         }
         .ifLet(\.$selectedItem, action: \.selectedItem) {
             ItemDetailFeature()
+        }
+    }
+}
+
+// MARK: - Camera Alerts
+
+extension AlertState where Action == AddExpiryTrackerFeature.Action.Alert {
+    /// Shown when the device has no usable camera (e.g. the Simulator).
+    static func cameraUnavailableAlert() -> Self {
+        Self {
+            TextState(L10n.Expiry.cameraUnavailableTitle)
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState(L10n.Common.ok)
+            }
+        } message: {
+            TextState(L10n.Expiry.cameraUnavailable)
+        }
+    }
+
+    /// Shown when camera access is denied or restricted; offers a shortcut to Settings.
+    static func cameraPermissionAlert() -> Self {
+        Self {
+            TextState(L10n.Expiry.cameraPermissionTitle)
+        } actions: {
+            ButtonState(action: .openSettingsTapped) {
+                TextState(L10n.Expiry.openSettings)
+            }
+            ButtonState(role: .cancel) {
+                TextState(L10n.Common.cancel)
+            }
+        } message: {
+            TextState(L10n.Expiry.cameraPermissionDenied)
         }
     }
 }

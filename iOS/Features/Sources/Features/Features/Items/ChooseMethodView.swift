@@ -16,6 +16,7 @@ public struct ChooseMethodView: View {
                 Color(.ripeBg).ignoresSafeArea()
                 methodSelectionContent
             }
+            .alert($store.scope(state: \.alert, action: \.alert))
             .navigationTitle(L10n.Expiry.newItemNavTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -123,5 +124,13 @@ extension ChooseMethodView {
 #Preview {
     NavigationStack {
         ChooseMethodView(store: Store(initialState: AddExpiryTrackerFeature.State()) { AddExpiryTrackerFeature() })
+    }
+}
+
+#Preview("Camera unavailable") {
+    var state = AddExpiryTrackerFeature.State()
+    state.alert = .cameraUnavailableAlert()
+    return NavigationStack {
+        ChooseMethodView(store: Store(initialState: state) { AddExpiryTrackerFeature() })
     }
 }

@@ -43,6 +43,7 @@ public enum L10n {
         public static let back = L10n.tr("common.back", fallback: "Back")
         public static let retry = L10n.tr("common.retry", fallback: "Retry")
         public static let edit = L10n.tr("common.edit", fallback: "Edit")
+        public static let ok = L10n.tr("common.ok", fallback: "OK")
     }
 
     // MARK: - Home
@@ -351,6 +352,25 @@ public enum L10n {
         public static let scanning = L10n.tr("expiry.scanning", fallback: "Looking for a date\u{2026}")
         public static let flash = L10n.tr("expiry.flash", fallback: "Flash")
         public static let flashOff = L10n.tr("expiry.flashOff", fallback: "Flash off")
+
+        // ChooseMethodView camera errors
+        public static let cameraUnavailableTitle = L10n.tr(
+            "expiry.cameraUnavailableTitle",
+            fallback: "Camera unavailable"
+        )
+        public static let cameraPermissionTitle = L10n.tr(
+            "expiry.cameraPermissionTitle",
+            fallback: "Camera access needed"
+        )
+        public static let openSettings = L10n.tr("expiry.openSettings", fallback: "Open Settings")
+        public static let cameraUnavailable = L10n.tr(
+            "expiry.cameraUnavailable",
+            fallback: "Camera isn't available on this device."
+        )
+        public static let cameraPermissionDenied = L10n.tr(
+            "expiry.cameraPermissionDenied",
+            fallback: "Camera access is off. Turn it on in Settings to scan labels."
+        )
     }
 }
 
